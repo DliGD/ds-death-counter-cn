@@ -9,6 +9,7 @@
 #include <cmath>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 #pragma comment(lib, "dwmapi.lib")
 #pragma comment(lib, "d3d11.lib")
@@ -59,7 +60,7 @@ int App::Run(bool startInTray)
 
     if (!CreateMainWindow()) return 1;
     if (!CreateDeviceD3D()) {
-        MessageBoxW(nullptr, L"无法启动 Direct3D 11。", L"DS Death Counter", MB_ICONERROR);
+        MessageBoxW(nullptr, L"Não foi possível iniciar o Direct3D 11.", L"DS Death Counter", MB_ICONERROR);
         return 1;
     }
     overlay_.Create(inst_);
@@ -277,7 +278,7 @@ void App::HideMain()
         NOTIFYICONDATAW n = nid_;
         n.uFlags = NIF_INFO;
         wcscpy_s(n.szInfoTitle, L"DS Death Counter");
-        wcscpy_s(n.szInfo, L"死亡计数器仍在系统托盘中运行。");
+        wcscpy_s(n.szInfo, L"Continuo contando suas mortes aqui na bandeja.");
         n.dwInfoFlags = NIIF_INFO;
         Shell_NotifyIconW(NIM_MODIFY, &n);
     }
@@ -302,9 +303,9 @@ void App::UpdateTrayTip()
 {
     std::wstring tip = L"DS Death Counter";
     if (Profile* p = tracker_.active())
-        tip += L"\n" + Utf8ToWide(p->name) + L"：" + std::to_wstring(p->Shown()) + L" 次死亡";
+        tip += L"\n" + Utf8ToWide(p->name) + L": " + std::to_wstring(p->Shown()) + L" mortes";
     else if (reader_.state() == GameReader::State::NotRunning)
-        tip += L"\n等待游戏启动";
+        tip += L"\nAguardando o jogo";
     if (tip == trayTip_) return;
     trayTip_ = tip;
     wcsncpy_s(nid_.szTip, tip.c_str(), _TRUNCATE);
@@ -316,11 +317,11 @@ void App::UpdateTrayTip()
 void App::ShowTrayMenu()
 {
     HMENU menu = CreatePopupMenu();
-    AppendMenuW(menu, MF_STRING, kTrayMenuOpen, L"打开 DS Death Counter");
+    AppendMenuW(menu, MF_STRING, kTrayMenuOpen, L"Abrir DS Death Counter");
     AppendMenuW(menu, MF_STRING | (store_.settings.overlayEnabled ? MF_CHECKED : 0), kTrayMenuOverlay,
-                L"显示 / 隐藏悬浮计数\tCtrl+Shift+D");
+                L"Mostrar overlay\tCtrl+Shift+D");
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-    AppendMenuW(menu, MF_STRING, kTrayMenuExit, L"退出");
+    AppendMenuW(menu, MF_STRING, kTrayMenuExit, L"Sair");
     SetMenuDefaultItem(menu, kTrayMenuOpen, FALSE);
     POINT pt;
     GetCursorPos(&pt);
@@ -497,7 +498,86 @@ void App::LoadFonts(float scale)
 {
     ImGuiIO& io = ImGui::GetIO();
     io.Fonts->Clear();
-    const ImWchar* chineseRanges = io.Fonts->GetGlyphRangesChineseFull();
+
+    // Start with ImGui's compact 2,500-character Simplified Chinese set, then add
+    // every CJK character used by this localized source. This avoids the huge
+    // 21,000-character atlas that caused startup failures in the previous build.
+    std::vector<ImWchar> glyphs;
+    const ImWchar* common = io.Fonts->GetGlyphRangesChineseSimplifiedCommon();
+    for (const ImWchar* p = common; p[0] && p[1]; p += 2)
+        for (unsigned int c = p[0]; c <= p[1]; ++c)
+            glyphs.push_back(static_cast<ImWchar>(c));
+
+    static const ImWchar extraGlyphs[] = {
+        0x4E00, 0x4E03, 0x4E0A, 0x4E0B, 0x4E0D, 0x4E0E, 0x4E16, 0x4E22, 0x4E24, 0x4E2A, 0x4E2D, 0x4E3A,
+        0x4E3B, 0x4E48, 0x4E49, 0x4E4B, 0x4E5F, 0x4E86, 0x4E8C, 0x4E8E, 0x4E91, 0x4E9B, 0x4EA1, 0x4EA4,
+        0x4EBA, 0x4EC0, 0x4EC5, 0x4ECB, 0x4ECD, 0x4ECE, 0x4ED6, 0x4ED9, 0x4EE3, 0x4EE5, 0x4EF6, 0x4EFB,
+        0x4EFD, 0x4F0F, 0x4F17, 0x4F1A, 0x4F46, 0x4F4D, 0x4F50, 0x4F51, 0x4F53, 0x4F55, 0x4F5B, 0x4F5C,
+        0x4F60, 0x4F7F, 0x4F9B, 0x4FDD, 0x4FE1, 0x4FEE, 0x503C, 0x504F, 0x505C, 0x50E7, 0x5165, 0x5168,
+        0x5173, 0x5176, 0x5177, 0x5178, 0x5185, 0x518D, 0x5199, 0x51B3, 0x51C6, 0x51DB, 0x51E0, 0x51FA,
+        0x51FB, 0x5200, 0x5206, 0x5217, 0x5219, 0x521A, 0x521B, 0x5220, 0x5229, 0x522B, 0x5230, 0x5236,
+        0x524D, 0x5251, 0x529F, 0x52A0, 0x52A1, 0x52A8, 0x52A9, 0x52FE, 0x5305, 0x5316, 0x533A, 0x5355,
+        0x5361, 0x5373, 0x5386, 0x539F, 0x53CA, 0x53CC, 0x53D1, 0x53D6, 0x53D8, 0x53E3, 0x53EA, 0x53EF,
+        0x53F0, 0x53F2, 0x53F3, 0x53F7, 0x5409, 0x540C, 0x540D, 0x540E, 0x5411, 0x5417, 0x5426, 0x542B,
+        0x542F, 0x5458, 0x5468, 0x547D, 0x548C, 0x54EA, 0x5668, 0x56E0, 0x56FE, 0x5706, 0x5723, 0x5728,
+        0x5730, 0x5740, 0x5750, 0x5760, 0x5782, 0x578B, 0x57CB, 0x57CE, 0x57DF, 0x57FA, 0x586B, 0x58EB,
+        0x5904, 0x5907, 0x590D, 0x591A, 0x5927, 0x592A, 0x592B, 0x5931, 0x5934, 0x5939, 0x5982, 0x59CB,
+        0x5B50, 0x5B57, 0x5B58, 0x5B64, 0x5B83, 0x5B85, 0x5B89, 0x5B9A, 0x5BAB, 0x5BB9, 0x5BFA, 0x5BFC,
+        0x5C01, 0x5C06, 0x5C0F, 0x5C1A, 0x5C4F, 0x5C71, 0x5CF0, 0x5DE5, 0x5DE6, 0x5DE8, 0x5DF2, 0x5DF4,
+        0x5E38, 0x5E55, 0x5E73, 0x5E74, 0x5E76, 0x5E87, 0x5E8F, 0x5E95, 0x5EA6, 0x5EAD, 0x5EF6, 0x5EFA,
+        0x5F00, 0x5F02, 0x5F0F, 0x5F25, 0x5F26, 0x5F53, 0x5F55, 0x5F62, 0x5F71, 0x5F84, 0x5F85, 0x5FC3,
+        0x5FCC, 0x5FCD, 0x5FEB, 0x6001, 0x6028, 0x603B, 0x6050, 0x6062, 0x6068, 0x606F, 0x60AC, 0x60E7,
+        0x610F, 0x613F, 0x620F, 0x6210, 0x6212, 0x6216, 0x6240, 0x624B, 0x624D, 0x6253, 0x6258, 0x6267,
+        0x627E, 0x6280, 0x62DF, 0x62E9, 0x6301, 0x6309, 0x6355, 0x636E, 0x6377, 0x6392, 0x63A5, 0x63A8,
+        0x63CF, 0x63D0, 0x64AD, 0x64CD, 0x652F, 0x6539, 0x653E, 0x654C, 0x6570, 0x6574, 0x6587, 0x65AD,
+        0x65B0, 0x65B9, 0x65E0, 0x65E5, 0x65F6, 0x660E, 0x6613, 0x662F, 0x663E, 0x666E, 0x6682, 0x66F4,
+        0x6700, 0x6709, 0x670D, 0x671F, 0x672A, 0x672C, 0x672F, 0x6751, 0x6761, 0x6765, 0x6797, 0x679C,
+        0x67AA, 0x67E5, 0x6807, 0x6837, 0x6839, 0x6846, 0x6863, 0x68C0, 0x68EE, 0x69CC, 0x6A21, 0x6A31,
+        0x6B21, 0x6B22, 0x6B63, 0x6B64, 0x6B66, 0x6B7B, 0x6BB5, 0x6BCF, 0x6BD2, 0x6C0F, 0x6C34, 0x6C38,
+        0x6C42, 0x6CA1, 0x6CD5, 0x6CE8, 0x6D3B, 0x6D41, 0x6D4B, 0x6D4F, 0x6D6E, 0x6D88, 0x6DE4, 0x6E38,
+        0x6E90, 0x6FD1, 0x706B, 0x707C, 0x70B9, 0x70C1, 0x70E7, 0x7130, 0x7136, 0x7236, 0x7248, 0x725B,
+        0x7262, 0x72B6, 0x72EC, 0x72EE, 0x72FC, 0x730E, 0x732B, 0x7334, 0x733F, 0x7387, 0x73A9, 0x73B0,
+        0x7406, 0x751A, 0x751F, 0x7528, 0x7530, 0x7531, 0x7535, 0x753B, 0x754C, 0x767D, 0x767E, 0x7684,
+        0x76D6, 0x76D8, 0x76EE, 0x76F4, 0x76F8, 0x770B, 0x771F, 0x773C, 0x77E5, 0x7801, 0x7814, 0x7834,
+        0x786E, 0x793A, 0x793E, 0x7981, 0x79BB, 0x79CB, 0x79CD, 0x79D2, 0x79D8, 0x79F0, 0x79FB, 0x7A0B,
+        0x7A33, 0x7A76, 0x7A97, 0x7ACB, 0x7B49, 0x7B5B, 0x7BA1, 0x7BDD, 0x7C97, 0x7C98, 0x7CFB, 0x7D2F,
+        0x7EA7, 0x7EBF, 0x7EC6, 0x7EC8, 0x7ECD, 0x7ECF, 0x7ED8, 0x7EDF, 0x7EE7, 0x7EED, 0x7F16, 0x7F29,
+        0x7F6E, 0x7F8E, 0x7FA4, 0x8001, 0x8005, 0x8054, 0x80DC, 0x80FD, 0x81B3, 0x81EA, 0x81F4, 0x8272,
+        0x82C7, 0x82E5, 0x8350, 0x83B7, 0x83DC, 0x843D, 0x85CF, 0x85E4, 0x86BA, 0x86C7, 0x8774, 0x8776,
+        0x8840, 0x884C, 0x8868, 0x88AB, 0x88C5, 0x8981, 0x8986, 0x89C8, 0x89D2, 0x89E6, 0x8BA1, 0x8BA4,
+        0x8BAE, 0x8BB0, 0x8BB8, 0x8BBE, 0x8BBF, 0x8BC1, 0x8BC6, 0x8BCA, 0x8BD5, 0x8BE5, 0x8BE6, 0x8BF7,
+        0x8BFB, 0x8C03, 0x8C37, 0x8D2E, 0x8D34, 0x8D35, 0x8D64, 0x8DB3, 0x8DEF, 0x8EAB, 0x8F6F, 0x8F7B,
+        0x8F7D, 0x8F85, 0x8F91, 0x8FA8, 0x8FB9, 0x8FC7, 0x8FCE, 0x8FD0, 0x8FD1, 0x8FD8, 0x8FD9, 0x8FDB,
+        0x8FDE, 0x8FDF, 0x9002, 0x9009, 0x901A, 0x901D, 0x9091, 0x90B8, 0x90CE, 0x90E8, 0x90FD, 0x91C7,
+        0x91CC, 0x91CD, 0x91D1, 0x94AE, 0x952E, 0x957F, 0x95EA, 0x95ED, 0x95EE, 0x95F4, 0x9631, 0x9662,
+        0x9664, 0x9677, 0x968F, 0x9690, 0x96C5, 0x96C6, 0x96F7, 0x96FE, 0x9700, 0x9759, 0x9762, 0x9875,
+        0x9879, 0x9884, 0x9898, 0x989C, 0x98CE, 0x9996, 0x9A6C, 0x9A71, 0x9B3C, 0x9CA4, 0x9E70, 0x9E92,
+        0x9E9F, 0x9ED8, 0x9F99,
+        0
+    };
+    for (const ImWchar* p = extraGlyphs; *p; ++p)
+        glyphs.push_back(*p);
+    std::sort(glyphs.begin(), glyphs.end());
+    glyphs.erase(std::unique(glyphs.begin(), glyphs.end()), glyphs.end());
+
+    // ImGui keeps the range pointer until the atlas is built, so this storage must persist.
+    static std::vector<ImWchar> chineseRanges;
+    chineseRanges.clear();
+    for (size_t i = 0; i < glyphs.size();) {
+        ImWchar first = glyphs[i];
+        ImWchar last = first;
+        while (++i < glyphs.size() && glyphs[i] == static_cast<ImWchar>(last + 1))
+            last = glyphs[i];
+        chineseRanges.push_back(first);
+        chineseRanges.push_back(last);
+    }
+    chineseRanges.push_back(0);
+
+    static const ImWchar latinRanges[] = {
+        0x0020, 0x00FF, 0x0100, 0x017F, 0x2010, 0x2027,
+        0x2030, 0x205E, 0x2190, 0x2193, 0x25CF, 0x25CF, 0
+    };
+
     wchar_t winDir[MAX_PATH];
     GetWindowsDirectoryW(winDir, MAX_PATH);
     std::string fontsDir = WideToUtf8(winDir) + "\\Fonts\\";
@@ -506,33 +586,37 @@ void App::LoadFonts(float scale)
         if (!FileExists(Utf8ToWide(path))) return nullptr;
         return io.Fonts->AddFontFromFileTTF(path.c_str(), std::round(px * scale), nullptr, ranges);
     };
-    ImFont* chinese = load("msyh.ttc", 17.0f, chineseRanges);
-    if (!chinese) chinese = load("simhei.ttf", 17.0f, chineseRanges);
-    if (!chinese) chinese = load("simsun.ttc", 17.0f, chineseRanges);
-    if (chinese) {
-        fontUi_ = chinese;
-        fontBold_ = load("msyh.ttc", 17.0f, chineseRanges);
-        fontTitle_ = load("msyh.ttc", 24.0f, chineseRanges);
-        fontMid_ = load("msyh.ttc", 30.0f, chineseRanges);
-        fontBig_ = load("msyh.ttc", 76.0f, chineseRanges);
-        if (!fontBold_) fontBold_ = fontUi_;
-        if (!fontTitle_) fontTitle_ = fontUi_;
-        if (!fontMid_) fontMid_ = fontTitle_;
-        if (!fontBig_) fontBig_ = fontTitle_;
-    } else {
-        static const ImWchar ranges[] = { 0x0020, 0x00FF, 0x0100, 0x017F, 0x2010, 0x2027, 0x2030, 0x205E, 0x2190, 0x2193, 0x25CF, 0x25CF, 0 };
-        fontUi_ = load("segoeui.ttf", 17.0f, ranges);
-        if (!fontUi_) fontUi_ = io.Fonts->AddFontDefault();
-        fontBold_ = load("segoeuib.ttf", 17.0f, ranges);
-        if (!fontBold_) fontBold_ = fontUi_;
-        fontTitle_ = load("segoeuib.ttf", 24.0f, ranges);
-        if (!fontTitle_) fontTitle_ = fontBold_;
-        fontMid_ = load("georgiab.ttf", 30.0f, ranges);
-        if (!fontMid_) fontMid_ = fontTitle_;
-        fontBig_ = load("georgiab.ttf", 76.0f, ranges);
-        if (!fontBig_) fontBig_ = load("segoeuib.ttf", 76.0f, ranges);
-        if (!fontBig_) fontBig_ = fontTitle_;
+
+    // Use standalone TTF files; the default stb_truetype loader cannot reliably
+    // read Windows TTC collections such as msyh.ttc or simsun.ttc.
+    const char* chineseFont = nullptr;
+    const char* candidates[] = { "simhei.ttf", "Deng.ttf", "msyh.ttf", "simsun.ttf" };
+    for (const char* file : candidates) {
+        std::string path = fontsDir + file;
+        if (FileExists(Utf8ToWide(path))) { chineseFont = file; break; }
     }
+
+    if (chineseFont) {
+        fontUi_ = load(chineseFont, 17.0f, chineseRanges.data());
+        fontBold_ = fontUi_; // avoid loading a duplicate 17 px CJK atlas
+        fontTitle_ = load(chineseFont, 24.0f, chineseRanges.data());
+        fontMid_ = load(chineseFont, 30.0f, chineseRanges.data());
+    }
+    if (!fontUi_) fontUi_ = load("segoeui.ttf", 17.0f, latinRanges);
+    if (!fontUi_) fontUi_ = io.Fonts->AddFontDefault();
+    if (!fontBold_) fontBold_ = fontUi_;
+    if (!fontTitle_) {
+        fontTitle_ = load("segoeuib.ttf", 24.0f, latinRanges);
+        if (!fontTitle_) fontTitle_ = fontBold_;
+    }
+    if (!fontMid_) {
+        fontMid_ = load("georgiab.ttf", 30.0f, latinRanges);
+        if (!fontMid_) fontMid_ = fontTitle_;
+    }
+    fontBig_ = load("georgiab.ttf", 76.0f, latinRanges);
+    if (!fontBig_) fontBig_ = load("segoeuib.ttf", 76.0f, latinRanges);
+    if (!fontBig_) fontBig_ = fontTitle_;
+
     io.FontDefault = fontUi_;
     ApplyStyle(scale);
 }

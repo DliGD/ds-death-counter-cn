@@ -1,4 +1,5 @@
 #include "data_store.h"
+#include "games/sekiro_data.h"
 #include "util.h"
 #include <nlohmann/json.hpp>
 
@@ -156,8 +157,32 @@ bool DataStore::Load()
         profiles.clear();
         if (j.contains("profiles") && j["profiles"].is_array())
             for (const auto& p : j["profiles"]) profiles.push_back(ProfileFromJson(p));
-        for (const auto& p : profiles)
+        for (auto& p : profiles) {
+            if (p.game == "sekiro") {
+                for (auto& r : p.deaths) {
+                    if (!r.causeEdited) {
+                        if (r.cause == "Não registrada (contador fechado)") r.cause = "未记录（计数器关闭期间）";
+                        else if (r.cause == "Queda") r.cause = "坠落";
+                        else if (r.cause == "Veneno") r.cause = "中毒";
+                        else if (r.cause == "Queimadura") r.cause = "灼烧";
+                        else if (r.cause == "Terror") r.cause = "恐惧";
+                        else if (r.cause == "Raio") r.cause = "雷电";
+                        else if (r.cause == "Inimigo comum") r.cause = "普通敌人";
+                        else if (r.cause == "Emboscada / grupo") r.cause = "埋伏 / 敌群";
+                    }
+                    if (r.area == "Hirata Estate") r.area = "平田宅邸";
+                    else if (r.area == "Ashina Outskirts") r.area = "苇名城城邑";
+                    else if (r.area == "Ashina Castle") r.area = "苇名城";
+                    else if (r.area == "Ashina Reservoir") r.area = "苇名城贮水城区";
+                    else if (r.area == "Abandoned Dungeon") r.area = "地牢";
+                    else if (r.area == "Ashina Depths (Hidden Forest / Mibu Village)") r.area = "苇名之底（隐秘森林 / 水生村）";
+                    else if (r.area == "Sunken Valley / Ashina Depths") r.area = "坠落之谷 / 苇名之底";
+                    else if (r.area == "Senpou Temple, Mt. Kongo") r.area = "金刚山仙峰寺";
+                    else if (r.area == "Fountainhead Palace") r.area = "源之宫";
+                }
+            }
             for (const auto& r : p.deaths) lastId_ = std::max(lastId_, r.id);
+        }
         return true;
     } catch (...) {
         // Keep the unreadable file instead of overwriting it.
