@@ -97,10 +97,10 @@ void App::DrawUI()
 
     bool settingsOpen = false;
     if (ImGui::BeginTabBar("tabs")) {
-        if (ImGui::BeginTabItem("Personagens")) { UiProfilesTab(); ImGui::EndTabItem(); }
-        if (ImGui::BeginTabItem("Configurações")) { settingsOpen = true; UiSettingsTab(); ImGui::EndTabItem(); }
-        if (ImGui::BeginTabItem("Diagnóstico")) { UiDiagnosticsTab(); ImGui::EndTabItem(); }
-        if (ImGui::BeginTabItem("Sobre")) { UiAboutTab(); ImGui::EndTabItem(); }
+        if (ImGui::BeginTabItem("角色")) { UiProfilesTab(); ImGui::EndTabItem(); }
+        if (ImGui::BeginTabItem("设置")) { settingsOpen = true; UiSettingsTab(); ImGui::EndTabItem(); }
+        if (ImGui::BeginTabItem("诊断")) { UiDiagnosticsTab(); ImGui::EndTabItem(); }
+        if (ImGui::BeginTabItem("关于")) { UiAboutTab(); ImGui::EndTabItem(); }
         ImGui::EndTabBar();
     }
     if (!settingsOpen) overlayPreview_ = false;
@@ -132,46 +132,46 @@ void App::UiHeader()
     switch (reader_.state()) {
         case GameReader::State::NotRunning:
             StatusDot(ImVec4(0.55f, 0.52f, 0.48f, 1));
-            ImGui::TextDisabled("Aguardando o jogo abrir...");
+            ImGui::TextDisabled("等待游戏启动…");
             ImGui::SameLine();
-            if (ImGui::SmallButton("Iniciar Dark Souls")) LaunchGame(Utf8ToWide(s.gameExePath));
+            if (ImGui::SmallButton("启动 Dark Souls")) LaunchGame(Utf8ToWide(s.gameExePath));
             break;
         case GameReader::State::AccessDenied:
             StatusDot(kRed);
-            ImGui::TextColored(kRed, "O jogo está rodando como administrador: abra o DS Death Counter como administrador também.");
+            ImGui::TextColored(kRed, "游戏正在以管理员身份运行：请也以管理员身份启动 DS Death Counter。");
             break;
         case GameReader::State::Unsupported:
             StatusDot(kRed);
-            ImGui::TextColored(kRed, "Versão do jogo não suportada (%s): o contador lê só as versões de 64 bits.",
+            ImGui::TextColored(kRed, "不支持此游戏版本（%s）：计数器仅支持 64 位版本。",
                                reader_.UnsupportedReason().c_str());
             break;
         case GameReader::State::Scanning:
             StatusDot(kYellow);
             if (reader_.AccessPending())
-                ImGui::TextColored(kYellow, "%s encontrado, %s antes de ler...", reader_.game().name,
+                ImGui::TextColored(kYellow, "已检测到 %s，正在%s后读取…", reader_.game().name,
                                    reader_.AccessReason().c_str());
             else
-                ImGui::TextColored(kYellow, "%s encontrado, preparando a leitura...", reader_.game().name);
+                ImGui::TextColored(kYellow, "已检测到 %s，正在准备读取…", reader_.game().name);
             break;
         case GameReader::State::Passive: {
             // The game is not opened at all (e.g. Easy Anti-Cheat): its module counts without it.
             StatusDot(kGreen);
             std::string how = reader_.module() ? reader_.module()->WithoutProcessStatus() : std::string();
             if (active)
-                ImGui::Text("Contando as mortes de %s (slot %s) %s", active->name.c_str(), SlotText(active->slot).c_str(),
+                ImGui::Text("正在统计 %s（存档位 %s）的死亡次数 %s", active->name.c_str(), SlotText(active->slot).c_str(),
                             how.c_str());
             else
-                ImGui::Text("%s: %s", reader_.game().name, how.c_str());
-            ImGui::SetItemTooltip("%s.\nO app não abre o processo do jogo: a contagem pode chegar alguns segundos depois da morte.",
+                ImGui::Text("%s：%s", reader_.game().name, how.c_str());
+            ImGui::SetItemTooltip("%s.\n程序不会打开游戏进程：死亡次数可能会延迟几秒更新。",
                                   reader_.AccessReason().c_str());
             break;
         }
         case GameReader::State::Ready:
             StatusDot(kGreen);
             if (active)
-                ImGui::Text("Contando as mortes de %s (slot %s)", active->name.c_str(), SlotText(active->slot).c_str());
+                ImGui::Text("正在统计 %s（存档位 %s）的死亡次数", active->name.c_str(), SlotText(active->slot).c_str());
             else
-                ImGui::Text("Conectado ao jogo (versão %s). Carregue um personagem.", reader_.VersionName().c_str());
+                ImGui::Text("已连接游戏（版本 %s）。请载入角色。", reader_.VersionName().c_str());
             break;
     }
     if (GetTickCount64() < statusMessageUntil_) {
@@ -186,7 +186,7 @@ void App::UiHeader()
         ImGui::PushFont(fontMid_);
         float w = ImGui::CalcTextSize(num.c_str()).x;
         ImGui::PopFont();
-        float labelW = ImGui::CalcTextSize("mortes").x;
+        float labelW = ImGui::CalcTextSize("死亡次数").x;
         float x = ImGui::GetWindowContentRegionMax().x - w - labelW - ImGui::GetStyle().ItemSpacing.x;
         ImGui::SetCursorPos(ImVec2(x, start.y));
         ImGui::PushFont(fontMid_);
@@ -196,7 +196,7 @@ void App::UiHeader()
         ImGui::PopFont();
         ImGui::SameLine();
         ImGui::SetCursorPosY(start.y + fontMid_->FontSize - ImGui::GetTextLineHeight());
-        ImGui::TextDisabled("mortes");
+        ImGui::TextDisabled("死亡次数");
         ImGui::SetCursorPos(end);
     }
     ImGui::Spacing();
@@ -211,9 +211,9 @@ void App::UiProfilesTab()
         ImGui::Spacing();
         ImGui::Spacing();
         ImGui::PushTextWrapPos(ImGui::GetContentRegionAvail().x * 0.8f);
-        ImGui::TextUnformatted("Nenhum personagem ainda.");
-        ImGui::TextDisabled("Abra o jogo (%s) e carregue um save: o personagem aparece aqui sozinho "
-                            "e cada save ganha a sua própria contagem.", SupportedGamesText().c_str());
+        ImGui::TextUnformatted("暂无角色。");
+        ImGui::TextDisabled("启动游戏（%s）并载入存档：角色会自动显示在这里，"
+                            "每个存档都会单独统计死亡次数。", SupportedGamesText().c_str());
         ImGui::PopTextWrapPos();
         return;
     }
@@ -232,7 +232,7 @@ void App::UiProfilesTab()
 
     const Settings& s = store_.settings;
     ImGui::BeginChild("##list", ImVec2(280 * dpiScale_, 0), ImGuiChildFlags_Borders);
-    ImGui::TextDisabled("SAVES / PERSONAGENS");
+    ImGui::TextDisabled("存档 / 角色");
     for (int idx : order) {
         Profile& p = store_.profiles[idx];
         ImGui::PushID(p.key.c_str());
@@ -252,12 +252,12 @@ void App::UiProfilesTab()
 
         float textMaxX = b.x - cs.x - pad * 2;
         ImVec4 clip(a.x, a.y, textMaxX, b.y);
-        std::string name = p.name.empty() ? "(sem nome)" : p.name;
+        std::string name = p.name.empty() ? "（未命名）" : p.name;
         dl->AddText(fontBold_, fontBold_->FontSize, ImVec2(a.x + pad, a.y + pad * 0.5f),
                     ImGui::GetColorU32(ImGuiCol_Text), name.c_str(), nullptr, 0.0f, &clip);
         const GameInfo& pg = GameById(p.game);
-        std::string subText = std::string(pg.shortName) + (p.slot >= 0 ? "  ·  Slot " + SlotText(p.slot) : std::string());
-        if (pg.hasLevel) subText += "  ·  Nível " + std::to_string(p.soulLevel);
+        std::string subText = std::string(pg.shortName) + (p.slot >= 0 ? "  ·  存档位 " + SlotText(p.slot) : std::string());
+        if (pg.hasLevel) subText += "  ·  等级 " + std::to_string(p.soulLevel);
         if (p.ngPlus > 0) subText += "  ·  NG+" + std::to_string(p.ngPlus);
         const char* sub = subText.c_str();
         bool isActive = active && active->key == p.key;
@@ -284,19 +284,19 @@ void App::UiProfileDetail(Profile& p)
     bool isActive = active && active->key == p.key;
 
     ImGui::PushFont(fontTitle_);
-    ImGui::TextUnformatted(p.name.empty() ? "(sem nome)" : p.name.c_str());
+    ImGui::TextUnformatted(p.name.empty() ? "（未命名）" : p.name.c_str());
     ImGui::PopFont();
     if (isActive) {
         ImGui::SameLine();
         ImGui::AlignTextToFramePadding();
-        ImGui::TextColored(kGreen, "\xE2\x97\x8F no jogo agora");
+        ImGui::TextColored(kGreen, "\xE2\x97\x8F 正在游戏中");
     }
-    std::string cycle = p.ngPlus > 0 ? "NG+" + std::to_string(p.ngPlus) : std::string("NG");
-    std::string level = GameById(p.game).hasLevel ? "  ·  Nível " + std::to_string(p.soulLevel) : std::string();
-    std::string slot = p.slot >= 0 ? "  ·  Slot " + SlotText(p.slot) : std::string();
-    ImGui::TextDisabled("%s%s%s  ·  %s  ·  Tempo de jogo %s", GameById(p.game).name, slot.c_str(),
+    std::string cycle = p.ngPlus > 0 ? "周目+" + std::to_string(p.ngPlus) : std::string("周目");
+    std::string level = GameById(p.game).hasLevel ? "  ·  等级 " + std::to_string(p.soulLevel) : std::string();
+    std::string slot = p.slot >= 0 ? "  ·  存档位 " + SlotText(p.slot) : std::string();
+    ImGui::TextDisabled("%s%s%s  ·  %s  ·  游戏时间 %s", GameById(p.game).name, slot.c_str(),
                         level.c_str(), cycle.c_str(), FormatPlayTime(p.playTimeMs).c_str());
-    ImGui::TextDisabled("Acompanhado desde %s  ·  visto por último em %s", p.firstSeen.c_str(), p.lastSeen.c_str());
+    ImGui::TextDisabled("首次记录：%s  ·  最近游玩：%s", p.firstSeen.c_str(), p.lastSeen.c_str());
 
     ImVec4 col = Argb(p.edited ? s.colorEdited : s.colorNormal);
     col.w = 1.0f;
@@ -307,37 +307,37 @@ void App::UiProfileDetail(Profile& p)
     ImGui::BeginGroup();
     ImGui::Dummy(ImVec2(0, fontBig_->FontSize * 0.15f));
     ImGui::PushFont(fontMid_);
-    ImGui::TextUnformatted("mortes");
+    ImGui::TextUnformatted("死亡次数");
     ImGui::PopFont();
     if (p.edited) {
-        Badge("CONTAGEM EDITADA", Argb(s.colorEdited | 0xFF000000));
-        ImGui::TextDisabled("Jogo: %d  ·  ajuste manual: %+d", p.gameDeaths, p.offset);
+        Badge("已手动调整", Argb(s.colorEdited | 0xFF000000));
+        ImGui::TextDisabled("游戏计数：%d  ·  手动调整：%+d", p.gameDeaths, p.offset);
     } else {
-        ImGui::TextDisabled(GameById(p.game).countsItself ? "Contada pelo app (o jogo não tem contador de mortes)"
-                                                          : "Contagem lida do próprio jogo");
+        ImGui::TextDisabled(GameById(p.game).countsItself ? "由程序统计（游戏本身没有死亡计数器）"
+                                                          : "读取游戏内的死亡计数");
     }
     ImGui::EndGroup();
 
-    if (ImGui::Button("Editar contagem...")) {
+    if (ImGui::Button("编辑计数…")) {
         openEditCount_ = true;
         editCountValue_ = p.Shown();
     }
     if (p.edited) {
         ImGui::SameLine();
-        if (ImGui::Button("Voltar à contagem do jogo")) {
+        if (ImGui::Button("恢复游戏原始计数")) {
             p.offset = 0;
             p.edited = false;
             store_.Save();
         }
     }
     ImGui::SameLine();
-    if (ImGui::Button("Exportar CSV...")) ExportCsv(p);
+    if (ImGui::Button("导出 CSV…")) ExportCsv(p);
     ImGui::SameLine();
-    if (ImGui::Button("Excluir personagem...")) openDeleteProfile_ = true;
+    if (ImGui::Button("删除角色…")) openDeleteProfile_ = true;
 
     if (p.baseDeaths > 0) {
         ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("%d morte(s) aconteceram antes do contador conhecer este personagem: entram no total, mas sem detalhes na lista.",
+        ImGui::TextDisabled("计数器首次识别此角色前已死亡 %d 次：这些次数会计入总数，但不会出现在死亡明细中。",
                             p.baseDeaths);
         ImGui::PopTextWrapPos();
     }
@@ -345,10 +345,10 @@ void App::UiProfileDetail(Profile& p)
     ImGui::Spacing();
     if (ImGui::BeginTabBar("detailTabs")) {
         char label[64];
-        snprintf(label, sizeof(label), "Mortes (%d)###deaths", (int)p.deaths.size());
+        snprintf(label, sizeof(label), "死亡记录（%d）###deaths", (int)p.deaths.size());
         if (ImGui::BeginTabItem(label)) { UiDeathTable(p); ImGui::EndTabItem(); }
-        if (ImGui::BeginTabItem("Por área")) { UiStatsTable(p, false); ImGui::EndTabItem(); }
-        if (ImGui::BeginTabItem("Por causa")) { UiStatsTable(p, true); ImGui::EndTabItem(); }
+        if (ImGui::BeginTabItem("按区域")) { UiStatsTable(p, false); ImGui::EndTabItem(); }
+        if (ImGui::BeginTabItem("按原因")) { UiStatsTable(p, true); ImGui::EndTabItem(); }
         ImGui::EndTabBar();
     }
 }
@@ -356,9 +356,9 @@ void App::UiProfileDetail(Profile& p)
 void App::UiDeathTable(Profile& p)
 {
     ImGui::SetNextItemWidth(300 * dpiScale_);
-    ImGui::InputTextWithHint("##filter", "Filtrar por área, ponto de retorno ou causa...", &deathFilter_);
+    ImGui::InputTextWithHint("##filter", "按区域、复活点或死亡原因筛选…", &deathFilter_);
     ImGui::SameLine();
-    ImGui::TextDisabled("Clique na causa para editar  ·  botão direito na linha para mais opções");
+    ImGui::TextDisabled("点击死亡原因进行编辑 · 右键单击记录查看更多选项");
 
     const GameInfo& game = GameById(p.game);
     std::string needle = Lower(deathFilter_);
@@ -370,7 +370,7 @@ void App::UiDeathTable(Profile& p)
     }
     if (p.deaths.empty()) {
         ImGui::Spacing();
-        ImGui::TextDisabled("Nenhuma morte registrada ainda. Que a chama te proteja.");
+        ImGui::TextDisabled("尚无死亡记录。愿火焰庇佑你。");
         return;
     }
 
@@ -380,11 +380,11 @@ void App::UiDeathTable(Profile& p)
     if (ImGui::BeginTable("deaths", 6, flags)) {
         ImGui::TableSetupScrollFreeze(0, 1);
         ImGui::TableSetupColumn("#", ImGuiTableColumnFlags_WidthFixed, 56 * dpiScale_);
-        ImGui::TableSetupColumn("Data / hora", ImGuiTableColumnFlags_WidthFixed, 150 * dpiScale_);
-        ImGui::TableSetupColumn("Área", ImGuiTableColumnFlags_WidthStretch, 2.2f);
+        ImGui::TableSetupColumn("日期 / 时间", ImGuiTableColumnFlags_WidthFixed, 150 * dpiScale_);
+        ImGui::TableSetupColumn("区域", ImGuiTableColumnFlags_WidthStretch, 2.2f);
         ImGui::TableSetupColumn(game.checkpointLabel, ImGuiTableColumnFlags_WidthStretch, 1.6f);
-        ImGui::TableSetupColumn("Causa", ImGuiTableColumnFlags_WidthStretch, 1.6f);
-        ImGui::TableSetupColumn("Tempo de jogo", ImGuiTableColumnFlags_WidthFixed, 100 * dpiScale_);
+        ImGui::TableSetupColumn("原因", ImGuiTableColumnFlags_WidthStretch, 1.6f);
+        ImGui::TableSetupColumn("游戏时间", ImGuiTableColumnFlags_WidthFixed, 100 * dpiScale_);
         ImGui::TableHeadersRow();
 
         ImGuiListClipper clipper;
@@ -400,14 +400,14 @@ void App::UiDeathTable(Profile& p)
                 std::string num = r.gameCount > 0 ? std::to_string(r.gameCount) : "-";
                 ImGui::Selectable(num.c_str(), false, ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowOverlap);
                 if (ImGui::BeginPopupContextItem("rowMenu")) {
-                    if (ImGui::MenuItem("Editar causa")) {
+                    if (ImGui::MenuItem("编辑死亡原因")) {
                         editRecordId_ = r.id; editingArea_ = false; editBuffer_ = r.cause; openEditRecord_ = true;
                     }
-                    if (ImGui::MenuItem("Editar área")) {
+                    if (ImGui::MenuItem("编辑区域")) {
                         editRecordId_ = r.id; editingArea_ = true; editBuffer_ = r.area; openEditRecord_ = true;
                     }
                     ImGui::Separator();
-                    if (ImGui::MenuItem("Excluir este registro")) deleteId = r.id;
+                    if (ImGui::MenuItem("删除此记录")) deleteId = r.id;
                     ImGui::EndPopup();
                 }
 
@@ -421,11 +421,11 @@ void App::UiDeathTable(Profile& p)
                     snprintf(id, sizeof(id), "m%02u_%02u_%02u_%02u", r.mapId >> 24, (r.mapId >> 16) & 0xFF,
                              (r.mapId >> 8) & 0xFF, r.mapId & 0xFF);
                     if (r.hasPos)
-                        ImGui::SetItemTooltip("Mapa %s  ·  posição %.1f, %.1f, %.1f", id, r.x, r.y, r.z);
+                        ImGui::SetItemTooltip("地图 %s  ·  坐标 %.1f, %.1f, %.1f", id, r.x, r.y, r.z);
                     else
-                        ImGui::SetItemTooltip("Mapa %s", id);
+                        ImGui::SetItemTooltip("地图 %s", id);
                 } else if (r.hasPos) {
-                    ImGui::SetItemTooltip("Mapa m%02d_%02d  ·  posição %.1f, %.1f, %.1f", r.mapArea, r.mapBlock, r.x, r.y, r.z);
+                    ImGui::SetItemTooltip("地图 m%02d_%02d  ·  坐标 %.1f, %.1f, %.1f", r.mapArea, r.mapBlock, r.x, r.y, r.z);
                 }
 
                 ImGui::TableSetColumnIndex(3);
@@ -436,13 +436,13 @@ void App::UiDeathTable(Profile& p)
                 ImGui::TableSetColumnIndex(4);
                 bool emptyCause = r.cause.empty();
                 if (emptyCause) ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
-                std::string causeLabel = (emptyCause ? std::string("definir...") : r.cause) + "##cause";
+                std::string causeLabel = (emptyCause ? std::string("设置…") : r.cause) + "##cause";
                 if (ImGui::Selectable(causeLabel.c_str())) {
                     editRecordId_ = r.id; editingArea_ = false; editBuffer_ = r.cause; openEditRecord_ = true;
                 }
                 if (emptyCause) ImGui::PopStyleColor();
                 if (!r.untracked && !r.cause.empty() && !r.causeEdited)
-                    ImGui::SetItemTooltip("Detectado automaticamente (clique para corrigir)");
+                    ImGui::SetItemTooltip("自动检测（点击可修正）");
 
                 ImGui::TableSetColumnIndex(5);
                 ImGui::TextUnformatted(r.untracked ? "-" : FormatPlayTime(r.playTimeMs).c_str());
@@ -468,14 +468,14 @@ void App::UiStatsTable(Profile& p, bool byCause)
     auto group = GameById(p.game).areaGroup;   // e.g. Elden Ring: open world tiles by region
     for (const auto& r : p.deaths) {
         if (r.untracked) continue;
-        std::string key = byCause ? (r.cause.empty() ? "(causa não definida)" : r.cause)
-                                  : (r.area.empty() ? "Desconhecida" : group ? group(r.area) : r.area);
+        std::string key = byCause ? (r.cause.empty() ? "（未设置原因）" : r.cause)
+                                  : (r.area.empty() ? "未知" : group ? group(r.area) : r.area);
         ++counts[key];
         ++total;
     }
     if (total == 0) {
         ImGui::Spacing();
-        ImGui::TextDisabled("Ainda não há mortes registradas com detalhes.");
+        ImGui::TextDisabled("目前还没有包含详细信息的死亡记录。");
         return;
     }
     std::vector<std::pair<std::string, int>> sorted(counts.begin(), counts.end());
@@ -484,8 +484,8 @@ void App::UiStatsTable(Profile& p, bool byCause)
     if (ImGui::BeginTable("stats", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_ScrollY |
                                       ImGuiTableFlags_SizingStretchProp)) {
         ImGui::TableSetupScrollFreeze(0, 1);
-        ImGui::TableSetupColumn(byCause ? "Causa" : "Área", ImGuiTableColumnFlags_WidthStretch, 3.0f);
-        ImGui::TableSetupColumn("Mortes", ImGuiTableColumnFlags_WidthFixed, 70 * dpiScale_);
+        ImGui::TableSetupColumn(byCause ? "原因" : "区域", ImGuiTableColumnFlags_WidthStretch, 3.0f);
+        ImGui::TableSetupColumn("死亡次数", ImGuiTableColumnFlags_WidthFixed, 70 * dpiScale_);
         ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthStretch, 2.0f);
         ImGui::TableHeadersRow();
         for (const auto& [name, n] : sorted) {
@@ -510,52 +510,52 @@ void App::UiPopups()
 {
     const float wrap = 460 * dpiScale_;
 
-    if (openEditCount_) { ImGui::OpenPopup("Editar contagem"); openEditCount_ = false; }
+    if (openEditCount_) { ImGui::OpenPopup("编辑死亡计数"); openEditCount_ = false; }
     ImGui::SetNextWindowSize(ImVec2(wrap + 40 * dpiScale_, 0));
-    if (ImGui::BeginPopupModal("Editar contagem", nullptr, ImGuiWindowFlags_NoResize)) {
+    if (ImGui::BeginPopupModal("编辑死亡计数", nullptr, ImGuiWindowFlags_NoResize)) {
         Profile* p = store_.Find(selectedKey_);
         if (!p) {
             ImGui::CloseCurrentPopup();
         } else {
-            ImGui::Text("Personagem: %s", p->name.c_str());
-            ImGui::Text("Contagem lida do jogo: %d", p->gameDeaths);
+            ImGui::Text("角色：%s", p->name.c_str());
+            ImGui::Text("游戏读取的计数：%d", p->gameDeaths);
             ImGui::SetNextItemWidth(180 * dpiScale_);
             if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
-            ImGui::InputInt("Nova contagem", &editCountValue_);
+            ImGui::InputInt("新的计数", &editCountValue_);
             editCountValue_ = std::max(0, editCountValue_);
             ImGui::PushTextWrapPos(0.0f);
-            ImGui::TextDisabled("O jogo continua sendo lido normalmente: as próximas mortes somam a partir do número "
-                                "que você definir. Enquanto a contagem estiver editada, o app mostra o aviso e o "
-                                "número do overlay usa a cor de \"contagem editada\".");
+            ImGui::TextDisabled("程序仍会正常读取游戏数据：之后的死亡次数会从你设置的数字开始累加。"
+                                "手动调整期间，程序会显示提示，"
+                                "悬浮计数会使用“已手动调整”的颜色。");
             ImGui::PopTextWrapPos();
-            if (ImGui::Button("Salvar", ImVec2(120 * dpiScale_, 0)) || ImGui::IsKeyPressed(ImGuiKey_Enter)) {
+            if (ImGui::Button("保存", ImVec2(120 * dpiScale_, 0)) || ImGui::IsKeyPressed(ImGuiKey_Enter)) {
                 p->offset = editCountValue_ - p->gameDeaths;
                 p->edited = p->offset != 0;
                 store_.Save();
                 ImGui::CloseCurrentPopup();
             }
             ImGui::SameLine();
-            if (ImGui::Button("Cancelar", ImVec2(120 * dpiScale_, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape))
+            if (ImGui::Button("取消", ImVec2(120 * dpiScale_, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape))
                 ImGui::CloseCurrentPopup();
         }
         ImGui::EndPopup();
     }
 
-    if (openDeleteProfile_) { ImGui::OpenPopup("Excluir personagem"); openDeleteProfile_ = false; }
+    if (openDeleteProfile_) { ImGui::OpenPopup("删除角色"); openDeleteProfile_ = false; }
     ImGui::SetNextWindowSize(ImVec2(wrap + 40 * dpiScale_, 0));
-    if (ImGui::BeginPopupModal("Excluir personagem", nullptr, ImGuiWindowFlags_NoResize)) {
+    if (ImGui::BeginPopupModal("删除角色", nullptr, ImGuiWindowFlags_NoResize)) {
         Profile* p = store_.Find(selectedKey_);
         if (!p) {
             ImGui::CloseCurrentPopup();
         } else {
             ImGui::PushTextWrapPos(0.0f);
-            ImGui::Text("Excluir \"%s\" e todo o histórico de mortes dele?", p->name.c_str());
-            ImGui::TextDisabled("Isto só apaga os dados deste app (o save do jogo não é tocado). Se você carregar esse "
-                                "personagem de novo, ele volta para a lista, sem o histórico.");
+            ImGui::Text("确定删除角色“%s”及其全部死亡记录吗？", p->name.c_str());
+            ImGui::TextDisabled("这只会删除本程序保存的数据（不会修改游戏存档）。如果再次载入该"
+                                "角色，它会重新出现在列表中，但不会恢复历史记录。");
             ImGui::PopTextWrapPos();
             ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.55f, 0.15f, 0.12f, 1));
             ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.72f, 0.20f, 0.15f, 1));
-            bool del = ImGui::Button("Excluir", ImVec2(120 * dpiScale_, 0));
+            bool del = ImGui::Button("删除", ImVec2(120 * dpiScale_, 0));
             ImGui::PopStyleColor(2);
             if (del) {
                 std::string key = p->key;
@@ -567,15 +567,15 @@ void App::UiPopups()
                 ImGui::CloseCurrentPopup();
             }
             ImGui::SameLine();
-            if (ImGui::Button("Cancelar", ImVec2(120 * dpiScale_, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape))
+            if (ImGui::Button("取消", ImVec2(120 * dpiScale_, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape))
                 ImGui::CloseCurrentPopup();
         }
         ImGui::EndPopup();
     }
 
-    if (openEditRecord_) { ImGui::OpenPopup("Editar registro"); openEditRecord_ = false; }
+    if (openEditRecord_) { ImGui::OpenPopup("编辑记录"); openEditRecord_ = false; }
     ImGui::SetNextWindowSize(ImVec2(wrap + 40 * dpiScale_, 0));
-    if (ImGui::BeginPopupModal("Editar registro", nullptr, ImGuiWindowFlags_NoResize)) {
+    if (ImGui::BeginPopupModal("编辑记录", nullptr, ImGuiWindowFlags_NoResize)) {
         Profile* p = store_.Find(selectedKey_);
         DeathRecord* r = nullptr;
         if (p)
@@ -584,13 +584,13 @@ void App::UiPopups()
         if (!r) {
             ImGui::CloseCurrentPopup();
         } else {
-            if (r->gameCount > 0) ImGui::Text(editingArea_ ? "Área da morte #%d" : "Causa da morte #%d", r->gameCount);
-            else ImGui::TextUnformatted(editingArea_ ? "Área da morte" : "Causa da morte");
+            if (r->gameCount > 0) ImGui::Text(editingArea_ ? "死亡区域 #%d" : "死亡原因 #%d", r->gameCount);
+            else ImGui::TextUnformatted(editingArea_ ? "死亡区域" : "死亡原因");
             if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
             ImGui::SetNextItemWidth(-FLT_MIN);
-            bool enter = ImGui::InputTextWithHint("##edit", editingArea_ ? "Onde foi?" : "O que te matou?", &editBuffer_,
+            bool enter = ImGui::InputTextWithHint("##edit", editingArea_ ? "发生在哪里？" : "是什么导致了死亡？", &editBuffer_,
                                                   ImGuiInputTextFlags_EnterReturnsTrue);
-            ImGui::TextDisabled("Sugestões:");
+            ImGui::TextDisabled("建议：");
             ImGui::BeginChild("##sugg", ImVec2(0, 220 * dpiScale_), ImGuiChildFlags_Borders);
             const GameInfo& game = GameById(p->game);
             const auto& list = editingArea_ ? game.allMapNames() : game.causeSuggestions();
@@ -601,7 +601,7 @@ void App::UiPopups()
                 if (ImGui::Selectable(sug.c_str(), sug == editBuffer_)) editBuffer_ = sug;
             }
             ImGui::EndChild();
-            if (ImGui::Button("Salvar", ImVec2(120 * dpiScale_, 0)) || enter) {
+            if (ImGui::Button("保存", ImVec2(120 * dpiScale_, 0)) || enter) {
                 if (editingArea_) {
                     r->area = editBuffer_;
                 } else {
@@ -612,7 +612,7 @@ void App::UiPopups()
                 ImGui::CloseCurrentPopup();
             }
             ImGui::SameLine();
-            if (ImGui::Button("Cancelar", ImVec2(120 * dpiScale_, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape))
+            if (ImGui::Button("取消", ImVec2(120 * dpiScale_, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape))
                 ImGui::CloseCurrentPopup();
         }
         ImGui::EndPopup();
@@ -628,42 +628,42 @@ void App::UiWelcome()
         triedDetect = true;
         if (s.gameExePath.empty()) s.gameExePath = WideToUtf8(FindSteamGameExe());
     }
-    if (!ImGui::IsPopupOpen("Bem-vindo")) ImGui::OpenPopup("Bem-vindo");
+    if (!ImGui::IsPopupOpen("欢迎")) ImGui::OpenPopup("欢迎");
     ImGui::SetNextWindowSize(ImVec2(640 * dpiScale_, 0));
-    if (ImGui::BeginPopupModal("Bem-vindo", nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoTitleBar)) {
+    if (ImGui::BeginPopupModal("欢迎", nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoTitleBar)) {
         ImGui::PushTextWrapPos(0.0f);
         ImGui::PushFont(fontTitle_);
-        ImGui::TextColored(kAccent, "Bem-vindo ao DS Death Counter");
+        ImGui::TextColored(kAccent, "欢迎使用 DS Death Counter");
         ImGui::PopFont();
-        ImGui::Text("Ele conta suas mortes no %s (uma contagem para cada save/personagem) "
-                    "e mostra o número por cima do jogo. Só lê a memória do jogo: não modifica nada.", SupportedGamesText().c_str());
+        ImGui::Text("它会统计你在 %s 中的死亡次数（每个存档 / 角色单独统计），"
+                    "并将计数显示在游戏画面上方。程序只读取游戏内存，不会修改任何内容。", SupportedGamesText().c_str());
 
-        ImGui::SeparatorText("1. Vincular ao jogo");
+        ImGui::SeparatorText("1. 关联游戏");
         if (!s.gameExePath.empty()) {
-            ImGui::TextColored(kGreen, "Jogo encontrado:");
+            ImGui::TextColored(kGreen, "已找到游戏：");
             ImGui::TextDisabled("%s", s.gameExePath.c_str());
         } else {
-            ImGui::TextColored(kYellow, "Não encontrei a instalação automaticamente.");
+            ImGui::TextColored(kYellow, "未能自动找到游戏安装位置。");
         }
-        if (ImGui::Button("Procurar DarkSoulsRemastered.exe...")) {
+        if (ImGui::Button("浏览选择 DarkSoulsRemastered.exe…")) {
             std::wstring f = BrowseForExe(hwnd_, Utf8ToWide(s.gameExePath));
             if (!f.empty()) s.gameExePath = WideToUtf8(f);
         }
-        ImGui::TextDisabled("O caminho só é usado pelo botão \"Iniciar Dark Souls\": o contador reconhece o jogo "
-                            "sozinho sempre que ele estiver aberto.");
+        ImGui::TextDisabled("此路径仅用于“启动 Dark Souls”按钮；计数器会自动识别"
+                            "已经运行的游戏。");
 
-        ImGui::SeparatorText("2. Sempre ligado");
-        ImGui::Checkbox("Iniciar com o Windows, minimizado na bandeja (recomendado)", &s.startWithWindows);
-        ImGui::TextDisabled("Assim, toda vez que você abrir um dos jogos as mortes já estarão sendo contadas, "
-                            "sem precisar lembrar de abrir este app.");
+        ImGui::SeparatorText("2. 始终运行");
+        ImGui::Checkbox("随 Windows 启动，并最小化到系统托盘（推荐）", &s.startWithWindows);
+        ImGui::TextDisabled("这样每次启动支持的游戏时，程序都会自动开始统计死亡次数，"
+                            "无需每次手动打开本程序。");
 
-        ImGui::SeparatorText("3. Overlay");
-        ImGui::TextUnformatted("O número aparece num canto da tela do jogo. Use o jogo em modo Janela ou Janela sem "
-                               "bordas, que é onde ele sempre funciona (em tela cheia ele pode não aparecer). "
-                               "Ctrl+Shift+D mostra/oculta o overlay a qualquer momento.");
+        ImGui::SeparatorText("3. 游戏悬浮显示");
+        ImGui::TextUnformatted("计数会显示在游戏画面的角落。请使用窗口模式或无边框窗口模式，"
+                               "这两种模式下悬浮显示最稳定（全屏模式下可能无法显示）。"
+                               "随时按 Ctrl+Shift+D 显示 / 隐藏悬浮计数。");
         ImGui::PopTextWrapPos();
         ImGui::Spacing();
-        if (ImGui::Button("Começar", ImVec2(160 * dpiScale_, 0))) {
+        if (ImGui::Button("开始使用", ImVec2(160 * dpiScale_, 0))) {
             s.firstRunDone = true;
             SetAutostart(s.startWithWindows);
             store_.Save();
@@ -684,130 +684,130 @@ void App::UiSettingsTab()
     ImGui::PushItemWidth(320 * dpiScale_);
     ImGui::PushTextWrapPos(760 * dpiScale_);
 
-    ImGui::SeparatorText("Vínculo com o jogo");
-    ImGui::TextDisabled("O contador encontra o jogo (%s) sozinho sempre que ele estiver aberto.", SupportedGamesText().c_str());
-    std::string path = s.gameExePath.empty() ? std::string("(não definido)") : s.gameExePath;
-    ImGui::InputText("Executável do jogo", &path, ImGuiInputTextFlags_ReadOnly);
-    if (ImGui::Button("Procurar...")) {
+    ImGui::SeparatorText("游戏关联");
+    ImGui::TextDisabled("游戏（%s）运行时，计数器会自动检测。", SupportedGamesText().c_str());
+    std::string path = s.gameExePath.empty() ? std::string("（未设置）") : s.gameExePath;
+    ImGui::InputText("游戏可执行文件", &path, ImGuiInputTextFlags_ReadOnly);
+    if (ImGui::Button("浏览…")) {
         std::wstring f = BrowseForExe(hwnd_, Utf8ToWide(s.gameExePath));
         if (!f.empty()) { s.gameExePath = WideToUtf8(f); changed = true; }
     }
     ImGui::SameLine();
-    if (ImGui::Button("Detectar na Steam")) {
+    if (ImGui::Button("从 Steam 检测")) {
         std::wstring f = FindSteamGameExe();
         if (!f.empty()) { s.gameExePath = WideToUtf8(f); changed = true; }
-        statusMessage_ = f.empty() ? "Instalação da Steam não encontrada" : "Jogo encontrado na Steam";
+        statusMessage_ = f.empty() ? "未找到 Steam 游戏安装目录" : "已在 Steam 中找到游戏";
         statusMessageUntil_ = GetTickCount64() + 4000;
     }
     ImGui::SameLine();
-    if (ImGui::Button("Iniciar Dark Souls")) LaunchGame(Utf8ToWide(s.gameExePath));
+    if (ImGui::Button("启动 Dark Souls")) LaunchGame(Utf8ToWide(s.gameExePath));
 
-    if (ImGui::Checkbox("Iniciar com o Windows (minimizado na bandeja)", &s.startWithWindows)) {
+    if (ImGui::Checkbox("随 Windows 启动（最小化到系统托盘）", &s.startWithWindows)) {
         SetAutostart(s.startWithWindows);
         changed = true;
     }
-    changed |= ImGui::Checkbox("Fechar a janela mantém o contador rodando na bandeja", &s.closeToTray);
-    if (ImGui::Checkbox("Atalho Ctrl+Shift+D mostra/oculta o overlay", &s.hotkeyEnabled)) {
+    changed |= ImGui::Checkbox("关闭窗口后，计数器仍在系统托盘中运行", &s.closeToTray);
+    if (ImGui::Checkbox("快捷键 Ctrl+Shift+D 显示 / 隐藏悬浮计数", &s.hotkeyEnabled)) {
         RegisterOverlayHotkey();
         changed = true;
     }
 
-    ImGui::SeparatorText("Overlay");
-    changed |= ImGui::Checkbox("Mostrar a contagem por cima do jogo", &s.overlayEnabled);
-    changed |= ImGui::Checkbox("Só quando o jogo estiver em primeiro plano", &s.overlayOnlyWhenFocused);
-    changed |= ImGui::Checkbox("Esconder no menu principal do jogo", &s.overlayHideInMenu);
-    changed |= ImGui::Checkbox("Mostrar o nome do personagem", &s.overlayShowName);
-    changed |= ImGui::InputText("Texto antes do número", &s.overlayLabel);
+    ImGui::SeparatorText("悬浮计数");
+    changed |= ImGui::Checkbox("在游戏画面上显示死亡计数", &s.overlayEnabled);
+    changed |= ImGui::Checkbox("仅当游戏处于前台时显示", &s.overlayOnlyWhenFocused);
+    changed |= ImGui::Checkbox("在游戏主菜单中隐藏", &s.overlayHideInMenu);
+    changed |= ImGui::Checkbox("显示角色名称", &s.overlayShowName);
+    changed |= ImGui::InputText("数字前显示的文字", &s.overlayLabel);
 
     static const char* fonts[] = { "Georgia", "Times New Roman", "Palatino Linotype", "Book Antiqua", "Garamond",
                                    "Segoe UI", "Trebuchet MS", "Arial Black", "Impact", "Consolas" };
-    if (ImGui::BeginCombo("Fonte", s.overlayFont.c_str())) {
+    if (ImGui::BeginCombo("字体", s.overlayFont.c_str())) {
         for (const char* f : fonts)
             if (ImGui::Selectable(f, s.overlayFont == f)) { s.overlayFont = f; changed = true; }
         ImGui::EndCombo();
     }
-    changed |= ImGui::InputText("Outra fonte instalada", &s.overlayFont);
-    changed |= ImGui::Checkbox("Negrito", &s.overlayBold);
-    changed |= ImGui::SliderFloat("Tamanho", &s.overlayFontSize, 12.0f, 140.0f, "%.0f px");
-    changed |= ImGui::Checkbox("Ajustar à resolução do jogo (tamanhos pensados para 1080p)", &s.overlayScaleWithGame);
-    static const char* anchors[] = { "Canto superior esquerdo", "Canto superior direito", "Canto inferior esquerdo",
-                                     "Canto inferior direito" };
-    changed |= ImGui::Combo("Posição", &s.overlayAnchor, anchors, IM_ARRAYSIZE(anchors));
-    changed |= ImGui::SliderInt("Distância horizontal", &s.overlayOffsetX, 0, 1200, "%d px");
-    changed |= ImGui::SliderInt("Distância vertical", &s.overlayOffsetY, 0, 1000, "%d px");
-    changed |= ImGui::SliderFloat("Contorno", &s.overlayOutline, 0.0f, 10.0f, "%.1f px");
+    changed |= ImGui::InputText("其他已安装字体", &s.overlayFont);
+    changed |= ImGui::Checkbox("粗体", &s.overlayBold);
+    changed |= ImGui::SliderFloat("大小", &s.overlayFontSize, 12.0f, 140.0f, "%.0f px");
+    changed |= ImGui::Checkbox("根据游戏分辨率缩放（以 1080p 为基准）", &s.overlayScaleWithGame);
+    static const char* anchors[] = { "左上角", "右上角", "左下角",
+                                     "右下角" };
+    changed |= ImGui::Combo("位置", &s.overlayAnchor, anchors, IM_ARRAYSIZE(anchors));
+    changed |= ImGui::SliderInt("水平偏移", &s.overlayOffsetX, 0, 1200, "%d px");
+    changed |= ImGui::SliderInt("垂直偏移", &s.overlayOffsetY, 0, 1000, "%d px");
+    changed |= ImGui::SliderFloat("描边", &s.overlayOutline, 0.0f, 10.0f, "%.1f px");
 
     ImGuiColorEditFlags cf = ImGuiColorEditFlags_AlphaBar | ImGuiColorEditFlags_AlphaPreviewHalf;
     ImVec4 cn = Argb(s.colorNormal), ce = Argb(s.colorEdited), co = Argb(s.colorOutline);
-    if (ImGui::ColorEdit4("Cor normal", &cn.x, cf)) { s.colorNormal = ToArgb(cn); changed = true; }
-    if (ImGui::ColorEdit4("Cor quando a contagem foi editada", &ce.x, cf)) { s.colorEdited = ToArgb(ce); changed = true; }
-    if (ImGui::ColorEdit4("Cor do contorno", &co.x, cf)) { s.colorOutline = ToArgb(co); changed = true; }
+    if (ImGui::ColorEdit4("普通状态颜色", &cn.x, cf)) { s.colorNormal = ToArgb(cn); changed = true; }
+    if (ImGui::ColorEdit4("手动调整后的计数颜色", &ce.x, cf)) { s.colorEdited = ToArgb(ce); changed = true; }
+    if (ImGui::ColorEdit4("描边颜色", &co.x, cf)) { s.colorOutline = ToArgb(co); changed = true; }
 
-    ImGui::Checkbox("Pré-visualizar o overlay agora", &overlayPreview_);
+    ImGui::Checkbox("立即预览悬浮计数", &overlayPreview_);
     ImGui::SameLine();
-    ImGui::Checkbox("como contagem editada", &previewAsEdited_);
-    ImGui::TextDisabled("Com o jogo aberto, a prévia aparece sobre a janela do jogo; sem ele, sobre este monitor.");
+    ImGui::Checkbox("模拟手动调整状态", &previewAsEdited_);
+    ImGui::TextDisabled("游戏运行时，预览会显示在游戏窗口上方；游戏未运行时，则显示在当前显示器上。");
 
-    ImGui::SeparatorText("Janela do jogo");
-    ImGui::TextDisabled("O overlay é uma janela própria desenhada por cima do jogo. Ele aparece com o jogo em modo "
-                        "Janela ou Janela sem bordas; em Tela cheia ele pode não aparecer ou piscar, dependendo do Windows e do driver.");
+    ImGui::SeparatorText("游戏窗口");
+    ImGui::TextDisabled("悬浮计数是独立窗口，会显示在游戏上方。游戏使用"
+                        "窗口或无边框窗口模式时可正常显示；全屏模式下可能不显示或闪烁，具体取决于 Windows 和显卡驱动。");
     // While the game must not be touched (anti-cheat) the app doesn't change its window either.
     bool passive = reader_.state() == GameReader::State::Passive;
     ImGui::BeginDisabled(!gameHwnd_ || passive);
-    if (ImGui::Button("Deixar a janela do jogo sem bordas (tela cheia em janela)")) {
+    if (ImGui::Button("将游戏窗口设为无边框（窗口化全屏）")) {
         bool ok = MakeWindowBorderless(gameHwnd_);
-        statusMessage_ = ok ? "Janela do jogo ajustada" : "Não foi possível ajustar a janela do jogo";
+        statusMessage_ = ok ? "已调整游戏窗口" : "无法调整游戏窗口";
         statusMessageUntil_ = GetTickCount64() + 4000;
     }
     ImGui::EndDisabled();
     if (passive)
-        ImGui::TextDisabled("Desligado enquanto o app não acessa o jogo (%s): use o modo \"Janela sem bordas\" do "
-                            "próprio jogo.", reader_.AccessReason().c_str());
-    ImGui::TextDisabled("Coloque o jogo em modo Janela, na resolução do seu monitor, e use o botão acima. "
-                        "Só mexe na moldura da janela; nada dentro do jogo é alterado.");
+        ImGui::TextDisabled("程序未访问游戏时此功能不可用（%s）：请在游戏中启用“无边框窗口”"
+                            "模式。", reader_.AccessReason().c_str());
+    ImGui::TextDisabled("请将游戏设置为与显示器分辨率相同的窗口模式，然后点击上方按钮。"
+                        "此操作只调整窗口边框，不会修改游戏内部内容。");
 
-    ImGui::SeparatorText("OBS (lives)");
-    ImGui::TextDisabled("A Captura de jogo e a Captura de janela do OBS não mostram o overlay. Para pôr a contagem na "
-                        "live, o app grava o texto num arquivo, e uma fonte de texto do OBS lê esse arquivo sozinha.");
-    changed |= ImGui::Checkbox("Gravar a contagem num arquivo de texto para o OBS", &s.obsTextEnabled);
-    changed |= ImGui::InputText("Texto no OBS", &s.obsTextFormat);
-    ImGui::TextDisabled("{mortes} vira o número de mortes e {nome}, o nome do personagem.");
+    ImGui::SeparatorText("OBS（直播）");
+    ImGui::TextDisabled("OBS 的“游戏采集”和“窗口采集”无法捕获悬浮计数。若要在"
+                        "直播中显示计数，程序会将文字写入文件，再由 OBS 的文本源自动读取。");
+    changed |= ImGui::Checkbox("将死亡计数写入文本文件供 OBS 使用", &s.obsTextEnabled);
+    changed |= ImGui::InputText("OBS 显示文本", &s.obsTextFormat);
+    ImGui::TextDisabled("{mortes} 代表死亡次数，{nome} 代表角色名称。");
     std::wstring obsPath = ObsTextPath();
     std::string obsPathUtf8 = WideToUtf8(obsPath);
     ImGui::SetNextItemWidth(560 * dpiScale_);
-    ImGui::InputText("Arquivo", &obsPathUtf8, ImGuiInputTextFlags_ReadOnly);
-    if (ImGui::Button("Escolher arquivo...")) {
+    ImGui::InputText("文件路径", &obsPathUtf8, ImGuiInputTextFlags_ReadOnly);
+    if (ImGui::Button("选择文件…")) {
         std::wstring f = BrowseSaveTxt(hwnd_, obsPath);
         if (f.size() > 4 && _wcsicmp(f.c_str() + f.size() - 4, L".txt") == 0) {
             s.obsTextPath = WideToUtf8(f);
             changed = true;
         } else if (!f.empty()) {
-            statusMessage_ = "Escolha um arquivo .txt";
+            statusMessage_ = "请选择 .txt 文件";
             statusMessageUntil_ = GetTickCount64() + 4000;
         }
     }
     ImGui::SameLine();
     ImGui::BeginDisabled(s.obsTextPath.empty());
-    if (ImGui::Button("Usar o padrão")) { s.obsTextPath.clear(); changed = true; }
+    if (ImGui::Button("使用默认路径")) { s.obsTextPath.clear(); changed = true; }
     ImGui::EndDisabled();
     ImGui::SameLine();
-    if (ImGui::Button("Abrir pasta")) OpenFolder(obsPath.substr(0, obsPath.find_last_of(L'\\')));
+    if (ImGui::Button("打开文件夹")) OpenFolder(obsPath.substr(0, obsPath.find_last_of(L'\\')));
     ImGui::SameLine();
-    if (ImGui::Button("Copiar caminho")) ImGui::SetClipboardText(obsPathUtf8.c_str());
+    if (ImGui::Button("复制路径")) ImGui::SetClipboardText(obsPathUtf8.c_str());
     if (!s.obsTextEnabled)
-        ImGui::TextDisabled("Prévia: %s", ObsText().c_str());
+        ImGui::TextDisabled("预览：%s", ObsText().c_str());
     else if (obsWriteFailed_)
-        ImGui::TextColored(kRed, "Não foi possível gravar o arquivo. Confira se a pasta existe ou escolha outro arquivo.");
+        ImGui::TextColored(kRed, "无法写入文件。请检查文件夹是否存在，或选择其他文件。");
     else
-        ImGui::TextColored(kGreen, "Gravando: %s", ObsText().c_str());
-    ImGui::TextUnformatted("Como usar no OBS:");
-    ImGui::TextDisabled("1. Ligue a opção acima.\n"
-                        "2. No OBS, em Fontes, clique em + e escolha Texto (GDI+).\n"
-                        "3. Marque \"Carregar do arquivo\" e escolha o arquivo acima (ou cole o caminho copiado).\n"
-                        "4. Fonte, cor e contorno se ajustam no próprio OBS. O texto se atualiza sozinho a cada morte.");
+        ImGui::TextColored(kGreen, "正在写入：%s", ObsText().c_str());
+    ImGui::TextUnformatted("OBS 使用方法：");
+    ImGui::TextDisabled("1. 启用上方选项。\n"
+                        "2. 在 OBS 的“来源”中点击 +，选择“文本（GDI+）”。\n"
+                        "3. 勾选“从文件读取”，选择上方文件（或粘贴复制的路径）。\n"
+                        "4. 字体、颜色和描边在 OBS 中调整。每次死亡后，文本都会自动更新。");
 
-    ImGui::SeparatorText("Dados");
-    if (ImGui::Button("Abrir pasta de dados")) OpenFolder(GetAppDataDir());
+    ImGui::SeparatorText("数据");
+    if (ImGui::Button("打开数据文件夹")) OpenFolder(GetAppDataDir());
     ImGui::SameLine();
     ImGui::TextDisabled("%s", WideToUtf8(store_.FilePath()).c_str());
 
@@ -824,16 +824,16 @@ void App::UiDiagnosticsTab()
     if (tracker_.hasSnapshot()) {
         const GameSnapshot& s = tracker_.snapshot();
         snprintf(b, sizeof(b),
-                 "\nPersonagem carregado: %s | No mundo: %s\nNome: %s | Slot: %d | Mortes (jogo): %d | Tempo: %s | NG+: %d | Nível: %d\n",
-                 s.charLoaded ? "sim" : "não", s.inWorld ? "sim" : "não", WideToUtf8(s.name).c_str(), s.saveSlot,
+                 "\n角色已载入：%s | 位于游戏世界：%s\n名称：%s | 存档位：%d | 游戏死亡次数：%d | 游戏时间：%s | 周目：%d | 等级：%d\n",
+                 s.charLoaded ? "是" : "否", s.inWorld ? "是" : "否", WideToUtf8(s.name).c_str(), s.saveSlot,
                  s.deaths, FormatPlayTime(s.playTimeMs).c_str(), s.ngPlus, s.soulLevel);
         t += b;
         std::string map = !s.areaName.empty() ? s.areaName : s.mapArea >= 0 ? Ds1MapName(s.mapArea, s.mapBlock) : "?";
-        snprintf(b, sizeof(b), "Mapa: 0x%08X -> m%02d_%02d (%s)\nÚltima fogueira: %d (%s)\nHP: %d | Posição: %s%.2f, %.2f, %.2f\n",
+        snprintf(b, sizeof(b), "地图：0x%08X -> m%02d_%02d (%s)\n最后使用的复活点：%d (%s)\n生命值：%d | 坐标：%s%.2f, %.2f, %.2f\n",
                  s.mapRaw, s.mapArea, s.mapBlock, map.c_str(), s.lastBonfire, GameById(s.game).bonfireName(s.lastBonfire).c_str(),
-                 s.hp, s.hasPos ? "" : "(indisponível) ", s.pos.x, s.pos.y, s.pos.z);
+                 s.hp, s.hasPos ? "" : "（不可用）", s.pos.x, s.pos.y, s.pos.z);
         t += b;
-        t += "Barras de chefe:";
+        t += "Boss 血条：";
         for (int i = 0; i < GameSnapshot::kBossSlots; ++i) {
             int id = s.bossNameId[i];
             std::string name = id > 0 ? Ds1BossBarName(id) : std::string();
@@ -844,13 +844,13 @@ void App::UiDiagnosticsTab()
         t += "\n";
     }
     Profile* p = tracker_.active();
-    t += "\nPerfil ativo: " + (p ? p->key : std::string("(nenhum)")) + "\n";
-    t += "Arquivo de dados: " + WideToUtf8(store_.FilePath()) + "\n";
+    t += "\n当前角色：" + (p ? p->key : std::string("无")) + "\n";
+    t += "数据文件：" + WideToUtf8(store_.FilePath()) + "\n";
     t += std::string("DS Death Counter ") + DSDC_VERSION_STRING + "\n";
 
-    ImGui::TextDisabled("Informações técnicas: úteis se algo não estiver funcionando.");
+    ImGui::TextDisabled("技术信息：用于排查程序问题。");
     ImGui::SameLine();
-    if (ImGui::SmallButton("Copiar")) ImGui::SetClipboardText(t.c_str());
+    if (ImGui::SmallButton("复制")) ImGui::SetClipboardText(t.c_str());
     ImGui::InputTextMultiline("##diag", &t, ImVec2(-FLT_MIN, -FLT_MIN), ImGuiInputTextFlags_ReadOnly);
 }
 
@@ -861,61 +861,61 @@ void App::UiAboutTab()
     ImGui::PushFont(fontTitle_);
     ImGui::Text("DS Death Counter %s", DSDC_VERSION_STRING);
     ImGui::PopFont();
-    ImGui::TextDisabled("Contador de mortes com overlay para %s. Código aberto (licença MIT).", SupportedGamesText().c_str());
-    if (ImGui::Button("Página do projeto no GitHub")) OpenFolder(Utf8ToWide(DSDC_REPO_URL));
+    ImGui::TextDisabled("适用于 %s 的死亡计数器，支持游戏悬浮显示。开源软件（MIT 许可证）。", SupportedGamesText().c_str());
+    if (ImGui::Button("项目 GitHub 页面")) OpenFolder(Utf8ToWide(DSDC_REPO_URL));
     ImGui::SameLine();
-    if (ImGui::Button("Baixar versões novas")) OpenFolder(Utf8ToWide(std::string(DSDC_REPO_URL) + "/releases"));
+    if (ImGui::Button("下载最新版本")) OpenFolder(Utf8ToWide(std::string(DSDC_REPO_URL) + "/releases"));
 
-    ImGui::SeparatorText("Feito com IA");
-    ImGui::TextUnformatted("Ideia, requisitos e testes no jogo: MatheusMuzzi. Código, pesquisa dos endereços de memória "
-                           "e documentação: Claude (Claude Opus 5.5, da Anthropic), usando o Claude Code. A página do "
-                           "projeto explica em detalhes como o app foi feito.");
+    ImGui::SeparatorText("AI 辅助开发");
+    ImGui::TextUnformatted("创意、需求和游戏内测试：MatheusMuzzi。代码、内存地址研究"
+                           "和文档：Claude（Anthropic 的 Claude Opus 5.5），使用 Claude Code 编写。项目页面"
+                           "详细介绍了本程序的开发过程。");
 
-    ImGui::SeparatorText("Como funciona");
-    ImGui::BulletText("O app lê o contador de mortes que o próprio jogo guarda para cada personagem. Por isso a "
-                      "contagem nunca se perde: fechou o jogo, a contagem para; abriu de novo, continua de onde parou.");
-    ImGui::BulletText("Cada save/personagem tem a sua contagem e a sua lista de mortes.");
-    ImGui::BulletText("Quando você morre, o app anota a hora, o mapa em que você estava e a última fogueira usada. "
-                      "Se a barra de vida de um chefe estava na tela, a causa vira esse chefe; se percebeu uma queda "
-                      "grande, vira \"Queda\". As outras causas (inimigos comuns, armadilhas...) você define na lista.");
-    ImGui::BulletText("Editar a contagem só altera o número mostrado por este app; o contador do jogo não é tocado.");
+    ImGui::SeparatorText("工作原理");
+    ImGui::BulletText("程序读取游戏为每个角色保存的死亡计数。因此"
+                      "计数不会丢失：关闭游戏后计数暂停，再次启动游戏时会从之前的数值继续。");
+    ImGui::BulletText("每个存档 / 角色都有独立的死亡计数和死亡记录。");
+    ImGui::BulletText("死亡时，程序会记录时间、所在地图以及最后使用的篝火。"
+                      "如果屏幕上出现 Boss 血条，死亡原因会记为该 Boss；如果检测到明显坠落，"
+                      "则记为“坠落”。其他原因（普通敌人、陷阱等）可在列表中自行填写。");
+    ImGui::BulletText("编辑计数只会改变本程序显示的数字，不会修改游戏内的计数。");
 
-    ImGui::SeparatorText("Por que não arrisca banimento");
-    ImGui::BulletText("Só LÊ a memória do jogo, a mesma técnica dos autosplitters do LiveSplit e do DSDeaths, "
-                      "usados há anos pela comunidade. Não escreve nada, não injeta DLL e não altera arquivos ou saves.");
-    ImGui::BulletText("O overlay é uma janela separada por cima do jogo; nada é desenhado dentro dele.");
-    ImGui::BulletText("Os banimentos do Dark Souls vêm de dados de personagem impossíveis enviados aos servidores, "
-                      "coisa que este app não toca.");
-    ImGui::BulletText("Elden Ring: enquanto o Easy Anti-Cheat estiver rodando, o app não abre o processo do jogo nem lê "
-                      "a memória dele. A contagem vem do arquivo de save (ER0000.sl2), que o jogo grava depois de cada "
-                      "morte; o arquivo só é lido, nunca alterado. A memória só é lida quando o jogo foi aberto sem o "
-                      "Easy Anti-Cheat (modo offline), e aí a contagem aparece na hora e com a área exata da morte.");
+    ImGui::SeparatorText("为什么不容易导致封禁");
+    ImGui::BulletText("程序只读取游戏内存，使用的是 LiveSplit 和 DSDeaths 等自动分段工具采用的相同技术，"
+                      "社区已使用多年。程序不会写入数据、注入 DLL，也不会修改游戏文件或存档。");
+    ImGui::BulletText("悬浮计数是覆盖在游戏上方的独立窗口，不会向游戏内部绘制任何内容。");
+    ImGui::BulletText("Dark Souls 的封禁通常与向服务器提交异常角色数据有关，"
+                      "本程序不会接触这些数据。");
+    ImGui::BulletText("Elden Ring：Easy Anti-Cheat 运行时，程序不会打开游戏进程，也不会读取"
+                      "游戏内存。计数来自游戏每次死亡后写入的存档文件（ER0000.sl2）；该文件"
+                      "只会被读取，不会被修改。只有在未启动"
+                      "Easy Anti-Cheat（离线模式）时，程序才会读取游戏内存，此时计数会立即更新并显示准确的死亡区域。");
 
-    ImGui::SeparatorText("Dados");
+    ImGui::SeparatorText("数据");
     ImGui::TextDisabled("%s", WideToUtf8(store_.FilePath()).c_str());
-    if (ImGui::Button("Abrir pasta de dados")) OpenFolder(GetAppDataDir());
+    if (ImGui::Button("打开数据文件夹")) OpenFolder(GetAppDataDir());
     ImGui::PopTextWrapPos();
     ImGui::EndChild();
 }
 
 void App::ExportCsv(const Profile& p)
 {
-    std::string base = p.name.empty() ? "personagem" : p.name;
+    std::string base = p.name.empty() ? "角色" : p.name;
     for (auto& ch : base)
         if (strchr("\\/:*?\"<>|", ch)) ch = '_';
-    std::wstring file = BrowseSaveCsv(hwnd_, Utf8ToWide("mortes_" + base + ".csv"));
+    std::wstring file = BrowseSaveCsv(hwnd_, Utf8ToWide("死亡记录_" + base + ".csv"));
     if (file.empty()) return;
 
-    std::string out = "\xEF\xBB\xBF" "numero;data_hora;area;ultima_fogueira;causa;tempo_de_jogo;x;y;z;registrada\r\n";
+    std::string out = "\xEF\xBB\xBF" "序号;日期时间;区域;最后复活点;死亡原因;游戏时间;x;y;z;是否记录\r\n";
     for (const auto& r : p.deaths) {
         char pos[96] = ";;";
         if (r.hasPos) snprintf(pos, sizeof(pos), "%.2f;%.2f;%.2f", r.x, r.y, r.z);
         out += (r.gameCount > 0 ? std::to_string(r.gameCount) : std::string()) + ";" + CsvField(r.time) + ";" +
                CsvField(r.area) + ";" + CsvField(GameById(p.game).bonfireName(r.bonfire)) + ";" + CsvField(r.cause) + ";" +
                (r.untracked ? std::string() : FormatPlayTime(r.playTimeMs)) + ";" + pos + ";" +
-               (r.untracked ? "nao" : "sim") + "\r\n";
+               (r.untracked ? "否" : "是") + "\r\n";
     }
     bool ok = WriteFileAtomic(file, out);
-    statusMessage_ = ok ? "CSV exportado" : "Não foi possível salvar o CSV";
+    statusMessage_ = ok ? "CSV 已导出" : "无法保存 CSV 文件";
     statusMessageUntil_ = GetTickCount64() + 4000;
 }

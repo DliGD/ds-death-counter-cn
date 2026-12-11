@@ -59,7 +59,7 @@ int App::Run(bool startInTray)
 
     if (!CreateMainWindow()) return 1;
     if (!CreateDeviceD3D()) {
-        MessageBoxW(nullptr, L"Não foi possível iniciar o Direct3D 11.", L"DS Death Counter", MB_ICONERROR);
+        MessageBoxW(nullptr, L"无法启动 Direct3D 11。", L"DS Death Counter", MB_ICONERROR);
         return 1;
     }
     overlay_.Create(inst_);
@@ -277,7 +277,7 @@ void App::HideMain()
         NOTIFYICONDATAW n = nid_;
         n.uFlags = NIF_INFO;
         wcscpy_s(n.szInfoTitle, L"DS Death Counter");
-        wcscpy_s(n.szInfo, L"Continuo contando suas mortes aqui na bandeja.");
+        wcscpy_s(n.szInfo, L"死亡计数器仍在系统托盘中运行。");
         n.dwInfoFlags = NIIF_INFO;
         Shell_NotifyIconW(NIM_MODIFY, &n);
     }
@@ -302,9 +302,9 @@ void App::UpdateTrayTip()
 {
     std::wstring tip = L"DS Death Counter";
     if (Profile* p = tracker_.active())
-        tip += L"\n" + Utf8ToWide(p->name) + L": " + std::to_wstring(p->Shown()) + L" mortes";
+        tip += L"\n" + Utf8ToWide(p->name) + L"：" + std::to_wstring(p->Shown()) + L" 次死亡";
     else if (reader_.state() == GameReader::State::NotRunning)
-        tip += L"\nAguardando o jogo";
+        tip += L"\n等待游戏启动";
     if (tip == trayTip_) return;
     trayTip_ = tip;
     wcsncpy_s(nid_.szTip, tip.c_str(), _TRUNCATE);
@@ -316,11 +316,11 @@ void App::UpdateTrayTip()
 void App::ShowTrayMenu()
 {
     HMENU menu = CreatePopupMenu();
-    AppendMenuW(menu, MF_STRING, kTrayMenuOpen, L"Abrir DS Death Counter");
+    AppendMenuW(menu, MF_STRING, kTrayMenuOpen, L"打开 DS Death Counter");
     AppendMenuW(menu, MF_STRING | (store_.settings.overlayEnabled ? MF_CHECKED : 0), kTrayMenuOverlay,
-                L"Mostrar overlay\tCtrl+Shift+D");
+                L"显示 / 隐藏悬浮计数\tCtrl+Shift+D");
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-    AppendMenuW(menu, MF_STRING, kTrayMenuExit, L"Sair");
+    AppendMenuW(menu, MF_STRING, kTrayMenuExit, L"退出");
     SetMenuDefaultItem(menu, kTrayMenuOpen, FALSE);
     POINT pt;
     GetCursorPos(&pt);
@@ -497,26 +497,42 @@ void App::LoadFonts(float scale)
 {
     ImGuiIO& io = ImGui::GetIO();
     io.Fonts->Clear();
-    static const ImWchar ranges[] = { 0x0020, 0x00FF, 0x0100, 0x017F, 0x2010, 0x2027, 0x2030, 0x205E, 0x2190, 0x2193, 0x25CF, 0x25CF, 0 };
+    const ImWchar* chineseRanges = io.Fonts->GetGlyphRangesChineseFull();
     wchar_t winDir[MAX_PATH];
     GetWindowsDirectoryW(winDir, MAX_PATH);
     std::string fontsDir = WideToUtf8(winDir) + "\\Fonts\\";
-    auto load = [&](const char* file, float px) -> ImFont* {
+    auto load = [&](const char* file, float px, const ImWchar* ranges) -> ImFont* {
         std::string path = fontsDir + file;
         if (!FileExists(Utf8ToWide(path))) return nullptr;
         return io.Fonts->AddFontFromFileTTF(path.c_str(), std::round(px * scale), nullptr, ranges);
     };
-    fontUi_ = load("segoeui.ttf", 17.0f);
-    if (!fontUi_) fontUi_ = io.Fonts->AddFontDefault();
-    fontBold_ = load("segoeuib.ttf", 17.0f);
-    if (!fontBold_) fontBold_ = fontUi_;
-    fontTitle_ = load("segoeuib.ttf", 24.0f);
-    if (!fontTitle_) fontTitle_ = fontBold_;
-    fontMid_ = load("georgiab.ttf", 30.0f);
-    if (!fontMid_) fontMid_ = fontTitle_;
-    fontBig_ = load("georgiab.ttf", 76.0f);
-    if (!fontBig_) fontBig_ = load("segoeuib.ttf", 76.0f);
-    if (!fontBig_) fontBig_ = fontTitle_;
+    ImFont* chinese = load("msyh.ttc", 17.0f, chineseRanges);
+    if (!chinese) chinese = load("simhei.ttf", 17.0f, chineseRanges);
+    if (!chinese) chinese = load("simsun.ttc", 17.0f, chineseRanges);
+    if (chinese) {
+        fontUi_ = chinese;
+        fontBold_ = load("msyh.ttc", 17.0f, chineseRanges);
+        fontTitle_ = load("msyh.ttc", 24.0f, chineseRanges);
+        fontMid_ = load("msyh.ttc", 30.0f, chineseRanges);
+        fontBig_ = load("msyh.ttc", 76.0f, chineseRanges);
+        if (!fontBold_) fontBold_ = fontUi_;
+        if (!fontTitle_) fontTitle_ = fontUi_;
+        if (!fontMid_) fontMid_ = fontTitle_;
+        if (!fontBig_) fontBig_ = fontTitle_;
+    } else {
+        static const ImWchar ranges[] = { 0x0020, 0x00FF, 0x0100, 0x017F, 0x2010, 0x2027, 0x2030, 0x205E, 0x2190, 0x2193, 0x25CF, 0x25CF, 0 };
+        fontUi_ = load("segoeui.ttf", 17.0f, ranges);
+        if (!fontUi_) fontUi_ = io.Fonts->AddFontDefault();
+        fontBold_ = load("segoeuib.ttf", 17.0f, ranges);
+        if (!fontBold_) fontBold_ = fontUi_;
+        fontTitle_ = load("segoeuib.ttf", 24.0f, ranges);
+        if (!fontTitle_) fontTitle_ = fontBold_;
+        fontMid_ = load("georgiab.ttf", 30.0f, ranges);
+        if (!fontMid_) fontMid_ = fontTitle_;
+        fontBig_ = load("georgiab.ttf", 76.0f, ranges);
+        if (!fontBig_) fontBig_ = load("segoeuib.ttf", 76.0f, ranges);
+        if (!fontBig_) fontBig_ = fontTitle_;
+    }
     io.FontDefault = fontUi_;
     ApplyStyle(scale);
 }

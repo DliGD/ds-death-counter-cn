@@ -151,6 +151,8 @@ bool DataStore::Load()
     try {
         json j = json::parse(text);
         if (j.contains("settings")) FromJson(j["settings"], settings);
+        if (settings.overlayLabel == "Mortes: ") settings.overlayLabel = "死亡次数：";
+        if (settings.obsTextFormat == "Mortes: {mortes}") settings.obsTextFormat = "死亡次数：{mortes}";
         profiles.clear();
         if (j.contains("profiles") && j["profiles"].is_array())
             for (const auto& p : j["profiles"]) profiles.push_back(ProfileFromJson(p));

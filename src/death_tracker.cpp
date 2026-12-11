@@ -9,11 +9,11 @@ namespace {
 
 std::string AreaLabel(int area, int block)
 {
-    if (area < 0) return "Desconhecida";
+    if (area < 0) return "未知区域";
     std::string name = Ds1MapName(area, block);
     if (!name.empty()) return name;
     char b[32];
-    snprintf(b, sizeof(b), "Mapa m%02d_%02d", area, block);
+    snprintf(b, sizeof(b), "地图 m%02d_%02d", area, block);
     return b;
 }
 
@@ -159,7 +159,7 @@ void DeathTracker::AddUntracked(Profile& p, int count)
         r.gameCount = p.gameDeaths + count - n + i + 1;
         r.time = NowLocalString();
         r.area = "-";
-        r.cause = "Não registrada (contador fechado)";
+        r.cause = "未记录（计数器关闭期间）";
         r.untracked = true;
         p.deaths.push_back(std::move(r));
     }
@@ -203,7 +203,7 @@ void DeathTracker::RecordDeaths(Profile& p, int count)
             r.hasPos = true;
             r.x = last.pos.x; r.y = last.pos.y; r.z = last.pos.z;
         }
-        r.cause = !bossCause.empty() ? bossCause : !snap_.cause.empty() ? snap_.cause : fell ? "Queda" : "";
+        r.cause = !bossCause.empty() ? bossCause : !snap_.cause.empty() ? snap_.cause : fell ? "坠落" : "";
         p.deaths.push_back(std::move(r));
     }
     history_.clear();

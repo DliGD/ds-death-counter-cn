@@ -21,7 +21,7 @@ struct Settings {
     float overlayFontSize = 36.0f;
     std::string overlayFont = "Georgia";
     bool overlayBold = true;
-    std::string overlayLabel = "Mortes: ";
+    std::string overlayLabel = "死亡次数：";
     float overlayOutline = 3.0f;
     uint32_t colorNormal = 0xFFE8DFC8;  // ARGB
     uint32_t colorEdited = 0xFFFF8A2A;
@@ -30,7 +30,7 @@ struct Settings {
     // Text file for OBS ("Text (GDI+)" source, "Read from file").
     bool obsTextEnabled = false;
     std::string obsTextPath;            // UTF-8; empty = %APPDATA%\DSDeathCounter\obs.txt
-    std::string obsTextFormat = "Mortes: {mortes}";
+    std::string obsTextFormat = "死亡次数：{mortes}";
 };
 
 struct DeathRecord {

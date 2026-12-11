@@ -358,7 +358,7 @@ std::unique_ptr<GameModule> CreateSekiro() { return std::make_unique<SekiroModul
 
 // The respawn point is the last Sculptor's Idol; its exact name isn't known, only its area.
 const GameInfo kSekiroInfo = {
-    "sekiro", L"sekiro.exe", "Sekiro: Shadows Die Twice", "Sekiro", CreateSekiro,
-    SekiroIdolArea, SekiroAllMapNames, SekiroCauseSuggestions, "Último ídolo (área)", false, false, false,
+    "sekiro", L"sekiro.exe", "只狼：影逝二度", "只狼", CreateSekiro,
+    SekiroIdolArea, SekiroAllMapNames, SekiroCauseSuggestions, "最后使用的鬼佛（区域）", false, false, false,
 };
 

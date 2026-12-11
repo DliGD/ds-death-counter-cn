@@ -83,11 +83,17 @@ void Overlay::Redraw(const OverlayContent& c, const Settings& s, float fontPx)
 {
     using namespace Gdiplus;
 
-    std::wstring fontName = Utf8ToWide(s.overlayFont);
+    bool hasCjk = std::any_of(c.text.begin(), c.text.end(), [](wchar_t ch) { return ch >= 0x2E80; });
+    std::wstring fontName = hasCjk ? L"Microsoft YaHei" : Utf8ToWide(s.overlayFont);
     FontFamily family(fontName.c_str());
-    FontFamily fallback(L"Georgia");
+    FontFamily fallback(hasCjk ? L"SimHei" : L"Georgia");
+    FontFamily fallback2(L"SimSun");
     const FontFamily* fam = &family;
-    if (family.GetLastStatus() != Ok) fam = fallback.GetLastStatus() == Ok ? &fallback : FontFamily::GenericSerif();
+    if (family.GetLastStatus() != Ok) {
+        if (fallback.GetLastStatus() == Ok) fam = &fallback;
+        else if (hasCjk && fallback2.GetLastStatus() == Ok) fam = &fallback2;
+        else fam = FontFamily::GenericSerif();
+    }
     INT style = s.overlayBold ? FontStyleBold : FontStyleRegular;
     if (!fam->IsStyleAvailable(style)) style = FontStyleRegular;
 

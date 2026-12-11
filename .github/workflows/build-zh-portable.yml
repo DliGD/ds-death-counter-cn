@@ -1,0 +1,41 @@
+name: Build Chinese Portable
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build Windows x64 executable
+        shell: cmd
+        run: build.bat
+
+      - name: Package portable build
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path src/version.h -Pattern '#define DSDC_VERSION_STRING "(.+)"').Matches[0].Groups[1].Value
+          if (-not $version) { throw "DSDC_VERSION_STRING not found" }
+          $folder = "DSDeathCounter-$version-简体中文-portable"
+          New-Item -ItemType Directory -Force "release", "release/$folder" | Out-Null
+          Copy-Item -Path @("build/DSDeathCounter.exe", "LICENSE", "THIRD_PARTY_NOTICES.md") -Destination "release/$folder/"
+          @'
+          DS Death Counter 简体中文版
+
+          便携版：无需安装，运行 DSDeathCounter.exe 即可。
+          首次启动时按提示关联游戏。程序仅读取游戏数据，不修改游戏存档。
+          中文界面字体优先使用 Windows 系统字体：微软雅黑、黑体或宋体。
+          若中文显示为方框，请在 Windows 设置中安装中文（简体）补充字体。
+          '@ | Set-Content "release/$folder/使用说明.txt" -Encoding utf8
+          Compress-Archive -Path "release/$folder/*" -DestinationPath "release/$folder.zip"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: DSDeathCounter-Chinese-Portable
+          path: release/*.zip
+          if-no-files-found: error
